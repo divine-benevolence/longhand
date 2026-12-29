@@ -10,8 +10,9 @@ It is for people who once knew their mathematics and let a calculator, a search 
 
 ## What it does
 
-- **Learn.** 45 lessons in eight subjects: mental arithmetic, algebra, calculus, linear algebra, many variables, probability, statistics and the mathematics of AI. Each has one idea, a rule, a worked example that opens line by line, a shortcut and a trap. Many link to the chapter of the [Mathematics guide](https://divine-benevolence.github.io/math/) that goes deeper.
+- **Learn.** 45 lessons in eight subjects: mental arithmetic, algebra, calculus, linear algebra, many variables, probability, statistics and the mathematics of AI. Each has one idea, a rule, a worked example that opens line by line, a shortcut and a trap. A map shows how they build on each other, from the basics to the depth, and the daily order follows it. Many link to the chapter of the [Mathematics guide](https://divine-benevolence.github.io/math/) that goes deeper.
 - **Practise.** 161 kinds of multiple choice question, each with new numbers every time. Some you should know at sight. For the others you take paper, and the choices stay hidden until you have an answer.
+- **Get faster.** 21 tricks for arithmetic in your head, each with its reason, eight speeding tips, and rounds of one, two or five minutes against the clock. Here you type the answer, and only what is right at the first try counts. Your time for each trick is compared with an aim.
 - **See your progress.** A rating for each subject, what is improving and what is slipping, and the mistakes that repeat, by name: “Forgot the inner derivative: 4 times in four weeks.”
 
 It works without internet, needs no account and sends nothing anywhere. The record of your answers stays in the browser. It can be saved as a file and joined with the record of another device.
@@ -28,11 +29,11 @@ It works as in chess, with questions as opponents.
 
 A topic comes back after 1, 3, 7, 16, 35 and 80 days as long as it goes well, and the next day when it does not.
 
-The difficulty of each question is an estimate by its author, not yet measured on real learners.
+The difficulty of each question and the aim for each speed trick are estimates by the author, not yet measured on real learners. Speed has its own numbers and does not change the ratings.
 
 ## How the answers are checked
 
-Each question is made by a small program, and so is its answer. `tests/truth.js` finds every calculated answer a second time in a different way: it counts all cases, simulates the steps, or integrates and differentiates numerically. The tests compare both, and also read the formula on the screen back as a number. They make sure that no wrong choice is accidentally right. Twelve of the 161 kinds have written answers, and those are checked for form only.
+Each question is made by a small program, and so is its answer. `tests/truth.js` finds every calculated answer a second time in a different way: it counts all cases, simulates the steps, or integrates and differentiates numerically. The tests compare both, and also read the formula on the screen back as a number. They make sure that no wrong choice is accidentally right. For the speed tricks, every line of the working is checked too. Twelve of the 161 kinds have written answers, and those are checked for form only.
 
 ```bash
 npm test                 # 300 questions of each kind

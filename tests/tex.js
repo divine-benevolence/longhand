@@ -13,6 +13,7 @@ export function value(src, env = {}) {
   function term() {
     let v = power();
     for (;;) {
+      if (eat('\\div')) { v /= power(); continue; }
       if (eat('\\cdot') || eat('\\times')) { v *= eat('-') ? -power() : power(); continue; }
       ws();
       if (i < s.length && /[\da-z(\\]/.test(s[i])) { v *= power(); continue; }

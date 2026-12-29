@@ -4,25 +4,35 @@ import * as store from './store.js';
 import { replay, dayOf, level, run, ENOUGH } from './rating.js';
 import { daily, practice, checkStart, checkNext, nextLesson, dueNow, known, question, item, mix } from './session.js';
 import { measure, remarks, patterns, headline } from './critic.js';
-import { $, $$, esc, tex, say, paras, icons, plural, minutes, longDate, shortDate, signed, lineChart, spark } from './ui.js';
+import { $, $$, esc, tex, say, paras, icons, plural, minutes, longDate, shortDate, signed, lineChart, spark, html, cover } from './ui.js';
+import { trick } from '../content/speed.js';
+import { stats, rounds, best, slowest } from './speed.js';
+import { Speed, Trick, Sprint, Sprinted, begin as race, stop as halt } from './sprint.js';
+import { mapHtml, drawMap } from './map.js';
 
-const app = $('#app');
 let P, today, sum = null, clock = 0, spent = 0, ask = null, open = false;
 const S = () => store.S;
-const refresh = () => { today = dayOf(); P = replay(S().log); };
+/* every day with a question, from the rounds and from speed */
+let active = [];
+const refresh = () => {
+  today = dayOf(); P = replay(S().log);
+  const m = new Map(P.days.map(d => [d.day, { day: d.day, n: d.n, right: d.right }]));
+  for (const a of S().fast) { let d = m.get(a.day); if (!d) m.set(a.day, d = { day: a.day, n: 0, right: 0 }); d.n++; d.right += a.o; }
+  active = [...m.values()].sort((a, b) => a.day - b.day);
+};
 const go = h => { if (location.hash === '#' + h) draw(); else location.hash = h; };
 const draw = () => {
   refresh();
   const h = location.hash.slice(1) || 'today', [page, ...rest] = h.split('-'), arg = rest.join('-');
-  const pages = { today: Today, learn: () => skill[arg] ? Lesson(skill[arg]) : Learn(), practice: Practice, progress: Progress, work: Work, result: Result };
+  const pages = { today: Today, learn: () => skill[arg] ? Lesson(skill[arg]) : Learn(), practice: Practice, progress: Progress, work: Work, result: Result, speed: () => trick[arg] ? Trick(trick[arg], go) : Speed(go), sprint: () => Sprint(go), sprinted: () => Sprinted(go) };
+  if (page !== 'sprint') halt();
   $$('.bar nav a').forEach(a => a.getAttribute('href') === '#' + page ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   $('#note').innerHTML = store.demo ? 'You are looking at an invented learner. <button type="button" id="leave">Back to your own page</button>' : store.broken ? 'This browser does not let Longhand save anything. Your answers will be lost when you close the page.' : '';
   const b = $('#leave'); if (b) b.onclick = () => { store.endDemo(); sum = null; go('today'); };
   (pages[page] || Today)();
-  document.title = { learn: skill[arg] ? skill[arg].title : 'Learn', practice: 'Practice', progress: 'Progress' }[page] ? `${{ learn: skill[arg]?.title || 'Learn', practice: 'Practice', progress: 'Progress' }[page]} · Longhand` : 'Longhand';
+  const name = { learn: skill[arg]?.title || 'Learn', speed: trick[arg]?.name || 'Speed', practice: 'Practice', progress: 'Progress' }[page];
+  document.title = name ? `${name} · Longhand` : 'Longhand';
 };
-const html = s => { app.innerHTML = s; };
-const cover = (h, p = '', cls = '') => `<div class="cover ${cls}"><div class="wrap"><h1>${h}</h1>${p ? `<p>${p}</p>` : ''}</div></div>`;
 const remark = r => `<li class="say ${r.kind}">${icons[r.kind]}<h3>${esc(r.text)}</h3><p>${esc(r.why)}</p>${r.go ? `<div class="row"><button type="button" class="alt" data-go="${r.go}">Practise this</button></div>` : ''}</li>`;
 const wireGo = () => $$('[data-go]').forEach(b => { b.onclick = () => begin('practice', practice(P, S().read, today, { scope: b.dataset.go, size: 8 })); });
 
@@ -30,7 +40,7 @@ const wireGo = () => $$('[data-go]').forEach(b => { b.onclick = () => begin('pra
 function begin(kind, s) { S().session = { kind, day: today, items: s.items, lesson: s.lesson, at: 0, done: [], met: false }; open = false; ask = null; store.save(); go('work'); }
 function Today() {
   const s = S(), done = P.days.at(-1)?.day === today ? P.days.at(-1) : null, half = s.session && s.session.at < s.session.items.length && s.session, fin = !half && s.log.filter(a => a.day === today && !a.z).length >= s.opts.size;
-  const plan = half ? half : daily(P, s.read, today, s.opts.size), n = p => plan.items.filter(x => x.part === p).length, les = plan.lesson && skill[plan.lesson], row = run(P.days, today);
+  const plan = half ? half : daily(P, s.read, today, s.opts.size), n = p => plan.items.filter(x => x.part === p).length, les = plan.lesson && skill[plan.lesson], row = run(active, today);
   const M = measure(P, s.log, today), notes = remarks(P, s.log, today), short = [...notes.filter(x => x.kind !== 'good').slice(0, 1), ...notes.filter(x => x.kind === 'good').slice(0, 1)], started = s.log.length > 0;
   const first = question(plan.items[half ? half.at : 0]), big = first.q.length < 34 && /^\$.*\$$/.test(first.q);
   const secs = plan.items.slice(half ? half.at : 0).reduce((t, x) => t + gen[x.g].t + 12, 0) + (les ? 150 : 0);
@@ -49,14 +59,15 @@ function Today() {
   }
   const parts = half ? `<li><b>Still open</b><span>${plural(half.items.length - half.at, 'question')} of ${half.items.length}</span></li>` :
     `<li><b>Warm-up</b><span>${plural(n('warm'), 'quick question')}</span></li>${les ? `<li><b>Lesson</b><span>${esc(les.title)}, with ${plural(n('lesson'), 'question')}</span></li>` : ''}${n('mixed') ? `<li><b>Mixture</b><span>${plural(n('mixed'), 'question')} from everything so far, a long one at the end</span></li>` : ''}`;
-  html(cover(longDate(today), fin && !half ? `Done for today: ${done.right} of ${done.n} right in ${minutes(done.ms)}.${row > 1 ? ` ${row} days in a row.` : ''}` : row > (done ? 1 : 0) ? `${plural(row, 'day')} in a row${done ? '' : '. Today would be number ' + (row + 1)}.` : 'Take a pencil and some paper.', 'deep') +
-    `<div class="wrap over"><div class="two"><section class="sheet">${fin && !half ? `<h2>Enough for today</h2><p style="margin:14px 0 22px">What you practise today is settled while you sleep. ${(k => k ? `The next lesson is “${esc(k.title)}”.` : '')(nextLesson(P, s.read))}</p><div class="row"><a class="go" href="#progress">See your report</a><button type="button" class="alt" id="start">One more round</button></div>`
+  html(cover(longDate(today), fin && !half ? `Done for today: ${done.right} of ${done.n} right in ${minutes(done.ms)}.${row > 1 ? ` ${row} days in a row.` : ''}` : row > (active.at(-1)?.day === today ? 1 : 0) ? `${plural(row, 'day')} in a row${active.at(-1)?.day === today ? '' : '. Today would be number ' + (row + 1)}.` : 'Take a pencil and some paper.', 'deep') +
+    `<div class="wrap over"><div class="two"><section class="sheet">${fin && !half ? `<h2>Enough for today</h2><p style="margin:14px 0 22px">What you practise today is settled while you sleep. ${(k => k ? `The next lesson is “${esc(k.title)}”.` : '')(nextLesson(P, s.read))}</p><div class="row"><a class="go" href="#progress">See your report</a><button type="button" class="alt" id="minute">One minute of speed</button><button type="button" class="link" id="start">One more round</button></div>`
       : `<h2 class="sr">Today’s questions</h2><p class="soft">${half ? 'You were here' : 'It starts with'}</p><div class="first ${big ? '' : 'words'}">${say(first.q)}</div>
       <ul class="plan">${parts}</ul><div class="row"><button type="button" class="go" id="start">${half ? 'Carry on' : 'Begin'}</button><span class="soft">about ${minutes(secs * 1000)}</span>
       ${half ? '<button type="button" class="link" id="drop">Start over</button>' : `<span class="sizes" role="group" aria-label="Number of questions">${[8, 12, 20].map(x => `<button type="button" data-size="${x}" aria-pressed="${x === s.opts.size}">${x}<span class="sr"> questions</span></button>`).join('')}</span>`}</div>`}</section>
     <div class="side"><section><h2>Where you stand</h2><ul class="bars">${M.map(x => `<li><span>${subjectOf[x.id].short}</span>${x.sure ? `<i><u style="--at:${Math.min(100, Math.max(0, (x.r - 600) / 10))}%"></u></i><span>${Math.round(x.r)}</span>` : `<span class="none" style="grid-column:2/4;font-weight:400">${x.n ? `${plural(ENOUGH - x.n, 'more answer')} to go` : 'not started'}</span>`}</li>`).join('')}</ul></section>
     ${short.length ? `<section><h2 style="margin-bottom:12px">What stands out</h2><ul>${short.map(remark).join('')}</ul></section>` : ''}</div></div></div>`);
   $('#start').onclick = () => half ? go('work') : begin('daily', plan);
+  if ($('#minute')) $('#minute').onclick = () => race('all', 60, go);
   if ($('#drop')) $('#drop').onclick = () => { S().session = null; store.save(); draw(); };
   $$('[data-size]').forEach(b => { b.onclick = () => { S().opts.size = +b.dataset.size; store.save(); draw(); }; });
   wireGo();
@@ -149,8 +160,8 @@ function wrong(a) {
 function Learn() {
   const read = S().read, due = new Set(dueNow(P, read, today).map(k => k.id)), next = nextLesson(P, read), n = skills.filter(k => k.id in read).length;
   html(cover('Learn', `${skills.length} short lessons. Each has one idea, a worked example and a trap to avoid.${n ? ` You have read ${n}.` : ''}`) +
-    `<div class="wrap body">${next ? `<div class="row"><a class="go" href="#learn-${next.id}">Next: ${esc(next.title)}</a></div>` : ''}<div class="topics">${subjects.map(s => `<section><h2>${s.name}<span>${s.skills.filter(k => k.id in read).length} of ${s.skills.length}</span></h2><ul>${s.skills.map(k => { const K = P.skill[k.id]; return `<li><a href="#learn-${k.id}"><b style="font-weight:500">${esc(k.title)}</b>${k === next ? '<span class="next">next</span>' : due.has(k.id) && K.n ? '<span class="due">to review</span>' : K.n ? `<span>${level(K.r).toLowerCase()}</span>` : k.id in read ? '<span>read</span>' : ''}</a></li>`; }).join('')}</ul></section>`).join('')}</div></div>`);
-  scrollTo(0, 0);
+    `<div class="wrap body">${next ? `<div class="row"><a class="go" href="#learn-${next.id}">Next: ${esc(next.title)}</a></div>` : ''}${mapHtml()}<h2 style="margin-bottom:-12px">Subject by subject</h2><div class="topics">${subjects.map(s => `<section><h2>${s.name}<span>${s.skills.filter(k => k.id in read).length} of ${s.skills.length}</span></h2><ul>${[...s.skills].sort((a, b) => path.indexOf(a) - path.indexOf(b)).map(k => { const K = P.skill[k.id]; return `<li><a href="#learn-${k.id}"><b style="font-weight:500">${esc(k.title)}</b>${k === next ? '<span class="next">next</span>' : due.has(k.id) && K.n ? '<span class="due">to review</span>' : K.n ? `<span>${level(K.r).toLowerCase()}</span>` : k.id in read ? '<span>read</span>' : ''}</a></li>`; }).join('')}</ul></section>`).join('')}</div></div>`);
+  drawMap($('#map'), read, next); scrollTo(0, 0);
 }
 function Lesson(k, inside = false) {
   const see = k.see && chapter(k.see), i = path.indexOf(k), K = P.skill[k.id]; let line = 1;
@@ -186,19 +197,22 @@ function Practice() {
 
 /* ── progress ── */
 function Progress() {
-  const s = S(), log = s.log, M = measure(P, log, today), notes = remarks(P, log, today), pat = patterns(log, today), from = Math.max(P.days[0]?.day ?? today, today - 120), row = run(P.days, today), some = P.days.length > 1;
+  const s = S(), log = s.log, M = measure(P, log, today), notes = remarks(P, log, today), pat = patterns(log, today), from = Math.max(P.days[0]?.day ?? today, today - 120), row = run(active, today), some = P.days.length > 1;
   const rs = M.flatMap(m => m.days.filter(d => d.day >= from).map(d => d.r)), lo = Math.min(...rs), hi = Math.max(...rs), miss = log.filter(a => a.o !== 1 && gen[a.g]).slice(-8).reverse();
-  const weeks = 16, monday = today - (new Date(today * 864e5).getUTCDay() + 6) % 7, by = new Map(P.days.map(d => [d.day, d]));
+  const weeks = 16, monday = today - (new Date(today * 864e5).getUTCDay() + 6) % 7, by = new Map(active.map(d => [d.day, d]));
   const cells = Array.from({ length: weeks * 7 }, (_, i) => { const d = monday - (weeks - 1) * 7 + i, x = by.get(d); return `<i class="${d > today ? 'x' : x ? x.n >= 20 ? 'c' : x.n >= 8 ? 'b' : 'a' : ''}" title="${shortDate(d)}: ${x ? `${x.right} of ${x.n} right` : 'no questions'}"></i>`; }).join('');
   const total = P.days.reduce((t, d) => t + d.ms, 0), lately = [...by.keys()].filter(d => d > today - 28).length;
+  const R = rounds(s.fast), min = best(R, 'all', 60), slow = slowest(stats(s.fast));
+  const speed = `<section class="part"><h2>Speed</h2><p style="margin-bottom:12px">${R.length ? `${plural(R.length, 'round')} against the clock.${min ? ` Your best minute with everything: ${min.right} right, on ${shortDate(min.day)}.` : ''}${slow ? ` Furthest from its aim: <a href="#speed-${slow.t.id}">${esc(slow.t.name)}</a>.` : ''}` : 'No round against the clock yet.'}</p><a class="alt" href="#speed">${R.length ? 'Tricks and times' : 'Try one minute'}</a></section>`;
   html(cover(headline(P, log, today), log.length ? `${plural(P.all.n, 'question')} on ${plural(P.days.length, 'day')}, ${minutes(total)} of work.${row > 1 ? ` ${row} days in a row.` : ''}` : 'Answer a few questions and your report grows here: a rating for each subject, what is improving, and which mistakes repeat.') +
     `<div class="wrap body">${log.length ? `
     <div class="two"><section><h2>Overall, the average of all subjects</h2><div class="now"><strong>${Math.round(P.all.r)}</strong><span>${level(P.all.r)}</span></div>${some ? '<div class="chart" id="line"></div>' : '<p class="soft">The curve starts on your second day.</p>'}<div style="margin-top:34px"><h2>Days</h2><p class="soft" style="margin-bottom:12px">${lately} of the last 28. Darker means more questions.</p><div class="table"><div class="squares" role="img" aria-label="Practice on ${lately} of the last 28 days">${cells}</div></div></div></section>
       <section><h2 style="margin-bottom:10px">What stands out</h2>${notes.length ? `<ul>${[...notes.filter(x => x.kind !== 'good').slice(0, 2), ...notes.filter(x => x.kind === 'good').slice(0, 1)].map(remark).join('')}</ul>` : '<p>Not enough answers yet to say anything fair. Come back tomorrow.</p>'}</section></div>
     <section class="part"><h2>Subject by subject</h2><div class="table"><table><thead><tr><th>Subject</th><th>Rating</th><th class="opt">Level</th><th class="opt">Course</th><th>Change</th><th>Right</th><th class="opt">Pace</th><th></th></tr></thead><tbody>${M.map(m => `<tr><td>${m.name}</td>${m.n ? `<td>${m.sure ? Math.round(m.r) : '…'}</td><td class="opt">${m.sure ? m.level : 'measuring'}</td><td class="opt">${spark(m.days, from, today, lo, hi)}</td><td>${m.trend === null ? '<span class="soft">too early</span>' : `<span class="${m.real ? m.trend > 0 ? 'up' : 'down' : 'soft'}">${signed(m.trend)}</span>`}</td><td>${Math.round(m.right * 100)}%</td><td class="opt">${m.pace ? m.pace <= 1 ? 'in time' : `${m.pace.toFixed(1)} × slower` : '<span class="soft">–</span>'}</td>` : '<td colspan="6" class="soft">not started</td>'}<td>${m.n ? `<button type="button" class="link" data-go="${m.id}">Practise</button>` : ''}</td></tr>`).join('')}</tbody></table></div>
       <p class="soft" style="margin-top:12px">Change is over up to four weeks. A coloured number is larger than chance alone explains; a grey one is not. Right and pace cover the last 30 questions.</p></section>
+    ${speed}
     <section class="pair"><div><h2>Mistakes that repeat</h2>${pat.length ? pat.slice(0, 6).map(p => `<details><summary><span>${esc(p.name)}</span><b style="margin-left:auto">${p.n} ×</b></summary><div><p>${esc(p.fix)}</p><p style="margin-top:8px">Mostly in <a href="#learn-${p.skill}">${esc(skill[p.skill].title)}</a>, last on ${shortDate(p.last)}.</p></div></details>`).join('') : '<p>None in the last four weeks.</p>'}</div>
-      <div><h2>Your last mistakes</h2>${miss.length ? miss.map(wrong).join('') : '<p>None so far.</p>'}</div></section>` : `<div class="row"><a class="go" href="#today">Start today</a><button type="button" class="alt" id="demo">See an example report</button></div>`}
+      <div><h2>Your last mistakes</h2>${miss.length ? miss.map(wrong).join('') : '<p>None so far.</p>'}</div></section>` : `<div class="row"><a class="go" href="#today">Start today</a><button type="button" class="alt" id="demo">See an example report</button></div>${s.fast.length ? speed : ''}`}
     ${store.demo ? '' : `<section class="part save"><h2>Your record</h2><p>It is kept in this browser only. Save it as a file now and then: some phones clear a site that was not opened for a week, unless you add it to the home screen. To move it to another device, copy it here and add it there. Two records are joined, and nothing is counted twice.</p>
       <div class="row"><button type="button" class="alt" id="file">Save as a file</button><button type="button" class="alt" id="copy">Copy</button><button type="button" class="alt" id="add">Add a record</button><button type="button" class="alt" id="wipe">Delete everything</button><span id="told" role="status"></span></div>
       <div id="paste" hidden><label for="rec">Paste a record, or choose a file</label><textarea id="rec" spellcheck="false"></textarea><div class="row" style="margin-top:10px"><input type="file" id="up" accept=".json,application/json" aria-label="Record file"><button type="button" class="go" id="join">Add it</button></div></div>

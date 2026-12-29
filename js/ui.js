@@ -29,21 +29,24 @@ const full = fmt({ weekday: 'long', day: 'numeric', month: 'long' }), short = fm
 export const longDate = d => full.format(dateOf(d)), shortDate = d => short.format(dateOf(d));
 export const signed = n => { n = Math.round(n); return n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '±0'; };
 
+export const html = s => { $('#app').innerHTML = s; };
+export const cover = (h, p = '', cls = '') => `<div class="cover ${cls}"><div class="wrap"><h1>${h}</h1>${p ? `<p>${p}</p>` : ''}</div></div>`;
+
 /* One line over time: { day, r }. A crosshair finds the day, and the end carries its number. */
-export function lineChart(el, days, from, to) {
+export function lineChart(el, days, from, to, { grid = 50, name = 'Rating', show = Math.round } = {}) {
   const pts = days.filter(d => d.day >= from); if (pts.length < 2) return;
   const draw = () => {
     const w = el.clientWidth, h = 220, l = 44, right = 52, top = 14, bottom = 30; if (!w) return;
-    const lo = Math.floor((Math.min(...pts.map(p => p.r)) - 20) / 50) * 50, hi = Math.ceil((Math.max(...pts.map(p => p.r)) + 20) / 50) * 50, st = hi - lo > 200 ? 100 : 50;
+    const lo = Math.max(0, Math.floor((Math.min(...pts.map(p => p.r)) - grid * .4) / grid) * grid), hi = Math.ceil((Math.max(...pts.map(p => p.r)) + grid * .4) / grid) * grid, st = hi - lo > 4 * grid ? 2 * grid : grid;
     const x = d => l + (d - from) / Math.max(1, to - from) * (w - l - right), y = r => top + (hi - r) / (hi - lo) * (h - top - bottom), end = pts.at(-1);
     let s = ''; for (let r = Math.ceil(lo / st) * st; r <= hi; r += st) s += `<path d="M${l} ${y(r)}H${w - right}" stroke="var(--rule)"/><text x="${l - 8}" y="${y(r) + 5}" text-anchor="end">${r}</text>`;
     const ticks = Math.max(2, Math.min(5, Math.floor(w / 150))), at = Array.from({ length: ticks }, (_, i) => Math.round(from + i * (to - from) / (ticks - 1)));
     s += at.map((d, i) => `<text x="${x(d)}" y="${h - 6}" text-anchor="${i ? i === ticks - 1 ? 'end' : 'middle' : 'start'}">${shortDate(d)}</text>`).join('');
     s += `<path d="M${pts.map(p => `${x(p.day).toFixed(1)} ${y(p.r).toFixed(1)}`).join('L')}" fill="none" stroke="var(--pen)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
-    s += `<path id="cross" d="" stroke="var(--soft)"/><circle id="dot" cx="${x(end.day)}" cy="${y(end.r)}" r="5" fill="var(--pen)" stroke="var(--bg)" stroke-width="2"/><text x="${x(end.day) + 10}" y="${y(end.r) + 5}" style="fill:var(--ink);font-weight:700">${Math.round(end.r)}</text>`;
-    el.innerHTML = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Rating from ${Math.round(pts[0].r)} on ${shortDate(pts[0].day)} to ${Math.round(end.r)} on ${shortDate(end.day)}">${s}</svg><div class="tip" hidden></div>`;
+    s += `<path id="cross" d="" stroke="var(--soft)"/><circle id="dot" cx="${x(end.day)}" cy="${y(end.r)}" r="5" fill="var(--pen)" stroke="var(--bg)" stroke-width="2"/><text x="${x(end.day) + 10}" y="${y(end.r) + 5}" style="fill:var(--ink);font-weight:700">${show(end.r)}</text>`;
+    el.innerHTML = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${name} from ${show(pts[0].r)} on ${shortDate(pts[0].day)} to ${show(end.r)} on ${shortDate(end.day)}">${s}</svg><div class="tip" hidden></div>`;
     const tip = $('.tip', el), dot = $('#dot', el), cross = $('#cross', el);
-    el.onpointermove = e => { const px = e.clientX - el.getBoundingClientRect().left, p = pts.reduce((a, b) => Math.abs(x(b.day) - px) < Math.abs(x(a.day) - px) ? b : a); tip.hidden = false; tip.innerHTML = `<b>${Math.round(p.r)}</b> ${shortDate(p.day)}`; tip.style.left = `${Math.min(w - 60, Math.max(60, x(p.day)))}px`; tip.style.top = `${y(p.r)}px`; dot.setAttribute('cx', x(p.day)); dot.setAttribute('cy', y(p.r)); cross.setAttribute('d', `M${x(p.day)} ${top}V${h - bottom}`); };
+    el.onpointermove = e => { const px = e.clientX - el.getBoundingClientRect().left, p = pts.reduce((a, b) => Math.abs(x(b.day) - px) < Math.abs(x(a.day) - px) ? b : a); tip.hidden = false; tip.innerHTML = `<b>${show(p.r)}</b> ${shortDate(p.day)}`; tip.style.left = `${Math.min(w - 60, Math.max(60, x(p.day)))}px`; tip.style.top = `${y(p.r)}px`; dot.setAttribute('cx', x(p.day)); dot.setAttribute('cy', y(p.r)); cross.setAttribute('d', `M${x(p.day)} ${top}V${h - bottom}`); };
     el.onpointerleave = () => { tip.hidden = true; cross.setAttribute('d', ''); dot.setAttribute('cx', x(end.day)); dot.setAttribute('cy', y(end.r)); };
   };
   const seen = new ResizeObserver(draw); seen.observe(el);

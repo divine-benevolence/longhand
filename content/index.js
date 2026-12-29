@@ -1,6 +1,7 @@
 /* The curriculum: eight subjects, their lessons in order, and how a seed becomes a question. */
 import { rng, num, tidy } from './kit.js';
 import mistakes from './mistakes.js';
+import { map } from './map.js';
 import arithmetic from './arithmetic.js';
 import algebra from './algebra.js';
 import calculus from './calculus.js';
@@ -31,13 +32,23 @@ for (const s of subjects) {
   }
 }
 
-/* The order of the lessons: the easy round of every subject first, then the next round.
-   Within a round the subjects take turns, so no week is only algebra. */
-export const path = [1, 2, 3].flatMap(tier => {
-  const rows = subjects.map(s => s.skills.filter(k => k.tier === tier)), out = [];
-  for (let i = 0; rows.some(r => r[i]); i++) for (const r of rows) if (r[i]) out.push(r[i]);
-  return out;
-});
+/* What comes first, what it opens, and how deep a lesson lies: the longest chain of lessons before it */
+for (const k of skills) { [k.short, k.needs] = map[k.id]; k.opens = skills.filter(x => map[x.id][1].includes(k.id)).map(x => x.id); }
+const depth = k => k.depth ??= k.needs.length ? 1 + Math.max(...k.needs.map(n => depth(skill[n]))) : 0;
+skills.forEach(depth);
+
+/* The order of the daily lessons: never before what a lesson needs. Among those that are open, the lower round first,
+   and then the subject that has waited longest, so no week is only algebra. */
+export const path = [];
+{
+  const last = Object.fromEntries(subjects.map((s, i) => [s.id, i - 99]));
+  while (path.length < skills.length) {
+    const open = skills.filter(k => !path.includes(k) && k.needs.every(n => path.includes(skill[n])));
+    if (!open.length) throw new Error('content/map.js: some lessons need each other');
+    const k = open.reduce((a, b) => (b.tier - a.tier || last[b.subject] - last[a.subject]) < 0 ? b : a);
+    last[k.subject] = path.length; path.push(k);
+  }
+}
 
 const decimals = n => (String(tidy(n)).split('.')[1] || '').length;
 /* Numbers near the answer, for when a question has too few typical mistakes. */

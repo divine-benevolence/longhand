@@ -18,6 +18,8 @@ Each subject is one file in `content/`. A subject is a list of lessons, and each
 
 `tier` is the round in which it is taught: 1 first, 3 last. Formulas stand between dollar signs. `m` is `String.raw`, so `\frac` needs one backslash.
 
+Add the lesson to `content/map.js` too, with a short name and the lessons that have to come first. Name only the direct ones. The map and the order of the daily lessons are worked out from there, and the tests say what is missing or superfluous.
+
 ## A question
 
 ```js
@@ -44,6 +46,10 @@ quick('pct-of', 850, 10, r => {            // id, difficulty, seconds to aim for
 Then add a line for the id to `tests/truth.js`. It has to reach the answer in **another way**, not repeat the formula. Run `npm test`.
 
 Do not change the id of a question: the records of learners refer to it. If you delete one, its answers no longer count.
+
+## A speed trick
+
+The tricks and tips are in `content/speed.js`. `pick(r)` draws the numbers, `ask(...numbers)` gives the question, the answer and the lines of working. Answers are whole numbers, because they are typed. Every line of working has to be a true equation: the tests work out both sides. As with questions, never change an id.
 
 ## Difficulty
 

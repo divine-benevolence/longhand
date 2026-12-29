@@ -2,10 +2,11 @@
 import { gen, skillOf, build, path } from '../content/index.js';
 import { rng } from '../content/kit.js';
 import { replay, chance, dayOf } from './rating.js';
+import { tricks } from '../content/speed.js';
 import { daily, checkStart, checkNext } from './session.js';
 
 export function example(today = dayOf(), weeks = 7) {
-  const r = rng(20), log = [], read = {}, level = { arithmetic: 1080, algebra: 1120, calculus: 1000, linear: 1120, multivariable: 900, probability: 860, statistics: 850, ai: 1080 };
+  const r = rng(20), log = [], fast = [], read = {}, level = { arithmetic: 1080, algebra: 1120, calculus: 1000, linear: 1120, multivariable: 900, probability: 860, statistics: 850, ai: 1080 };
   const gain = { arithmetic: 4, algebra: 3, calculus: 13, linear: 5, multivariable: 3, probability: 1, statistics: 2, ai: 4 };
   const answer = (x, day, i, z) => {
     const q = build(x.g, x.s), k = skillOf[x.g], able = level[k.subject] + (q.fixed ? 30 : 0), g = gen[x.g], ok = r.f() < chance(able, g.d);
@@ -22,8 +23,12 @@ export function example(today = dayOf(), weeks = 7) {
     const s = daily(replay(log), read, day, 12, r.f);
     if (s.lesson) read[s.lesson] = day;
     s.items.forEach((x, j) => answer(x, day, 20 + j));
+    if (day > first + 9 && r.f() < .6) {                       /* a minute of speed, getting faster by and by */
+      const at = day * 864e5 + 8 * 36e5, more = 1.75 - .75 * (day - first) / (weeks * 7);
+      for (let ms = 0; ;) { const t = r.pick(tricks), x = 1000 * t.aim * more * (t.id === 'crosswise' ? 1.5 : 1) * (.55 + .8 * r.f()); ms += x; if (ms > 6e4) break; const s = r.int(1, 1e9); fast.push({ t: at + Math.round(ms), day, k: t.id, s, o: r.f() < .9 ? 1 : 0, ms: Math.round(x), r: at, len: 60, set: 'all' }); }
+    }
     for (const k in level) level[k] += gain[k] * (.4 + r.f());
   }
-  return { v: 1, log, read, opts: { size: 12, hide: true }, session: null, checked: true };
+  return { v: 1, log, fast, read, opts: { size: 12, hide: true }, session: null, checked: true };
 }
 export { path };

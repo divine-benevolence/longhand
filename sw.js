@@ -1,5 +1,5 @@
 /* Written by tools/build-sw.js. Do not edit: run it after any change to the app. */
-const CACHE = 'longhand-504cadf2b972';
+const CACHE = 'longhand-49a11bd8aa4c';
 const FILES = [
   "./",
   "app.css",
@@ -10,9 +10,11 @@ const FILES = [
   "content/index.js",
   "content/kit.js",
   "content/linear.js",
+  "content/map.js",
   "content/mistakes.js",
   "content/multivariable.js",
   "content/probability.js",
+  "content/speed.js",
   "content/statistics.js",
   "fonts/alegreya-sans-latin-400-italic.woff2",
   "fonts/alegreya-sans-latin-400-normal.woff2",
@@ -26,8 +28,11 @@ const FILES = [
   "js/app.js",
   "js/critic.js",
   "js/demo.js",
+  "js/map.js",
   "js/rating.js",
   "js/session.js",
+  "js/speed.js",
+  "js/sprint.js",
   "js/store.js",
   "js/ui.js",
   "manifest.webmanifest",
