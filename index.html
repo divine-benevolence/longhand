@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Longhand</title>
+<meta name="claude:search" content="Longhand is a daily mathematics trainer. A person answers a short set of multiple choice questions, reads one lesson with a worked example, and sees a rating for eight subjects from mental arithmetic to the mathematics of AI. A report names strong and weak subjects and repeated mistakes. It looks like a squared exercise book in blue ink. Similar to a maths quiz, a brain trainer or flashcards.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Fifteen minutes of mathematics a day, worked out by hand: a warm-up, one lesson, questions, and an honest report on what is getting better. From mental arithmetic to the mathematics of AI. Works without internet.">
+<link rel="canonical" href="https://divine-benevolence.github.io/longhand/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Karamjot Singh">
+<meta property="og:url" content="https://divine-benevolence.github.io/longhand/">
+<meta property="og:title" content="Longhand: mathematics by hand, every day">
+<meta property="og:description" content="Fifteen minutes a day: a warm-up, one lesson, questions, and an honest report on what is getting better.">
+<meta property="og:image" content="https://divine-benevolence.github.io/longhand/icons/cover.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="author" content="Karamjot Singh">
+<meta name="theme-color" content="#24368C">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Longhand">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<!-- The theme is shared with the home page; applied before the first paint. -->
+<script>
+  (function () {
+    var D = document.documentElement, t = D.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    try { var s = localStorage.getItem('theme'); if (s === 'dark' || s === 'sepia' || s === 'light') t = s; } catch (e) { /* no storage */ }
+    D.dataset.theme = t;
+  }());
+</script>
+<link rel="preload" href="fonts/alegreya-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip" href="#app">Skip to the content</a>
+<header class="bar">
+  <a class="name" href="#today"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M5 27V12q0-5 4.500-5H28M10 13l6 8M16 13l-6 8M21 17h6M24 14v6"/></svg>Longhand</a>
+  <nav aria-label="Main"><a href="#today">Today</a><a href="#learn">Learn</a><a href="#practice">Practice</a><a href="#progress">Progress</a></nav>
+  <div class="look">
+    <button id="palette" type="button" aria-label="Appearance" aria-expanded="false" aria-controls="looks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.200 0 1.900-.9 1.900-1.900 0-.6-.2-1-.5-1.400-.3-.4-.5-.8-.5-1.200 0-1 .8-1.700 1.800-1.700H17a4 4 0 0 0 4-4C21 6.400 17 3 12 3Z"/><circle cx="7.500" cy="12" r="1.200"/><circle cx="9.500" cy="7.700" r="1.200"/><circle cx="14.500" cy="7.200" r="1.200"/><circle cx="17.600" cy="10.500" r="1.200"/></svg></button>
+    <div id="looks" hidden><button type="button" data-look="light">Light</button><button type="button" data-look="sepia">Sepia</button><button type="button" data-look="dark">Dark</button></div>
+  </div>
+</header>
+<div id="note" role="status"></div>
+<main id="app" tabindex="-1"><noscript><p class="wrap">Longhand needs JavaScript to run.</p></noscript></main>
+<footer class="wrap">
+  <p>&copy; Karamjot Singh &middot; 2026. Your answers stay on this device.</p>
+  <p><a href="https://divine-benevolence.github.io/">Home</a> <a href="https://divine-benevolence.github.io/math/">Mathematics guide</a> <a href="https://github.com/divine-benevolence/longhand/issues/new?title=Feedback">Feedback</a></p>
+</footer>
+<script src="vendor/katex/katex.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

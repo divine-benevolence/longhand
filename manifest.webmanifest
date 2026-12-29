@@ -1,0 +1,16 @@
+{
+  "id": "/longhand/",
+  "name": "Longhand: mathematics by hand, every day",
+  "short_name": "Longhand",
+  "description": "Fifteen minutes of mathematics a day, worked out by hand. Works without internet.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#24368C",
+  "theme_color": "#24368C",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
